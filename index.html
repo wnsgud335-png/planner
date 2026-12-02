@@ -613,6 +613,17 @@ td.slot{position:relative}
       </select>
       <small class="remind-hint" id="remind-hint"></small>
     </div>
+    <div class="field" id="repeat-row">
+      <label for="f-repeat">반복</label>
+      <select id="f-repeat">
+        <option value="">안 함</option>
+        <option value="1:7">매일 · 1주</option>
+        <option value="1:14">매일 · 2주</option>
+        <option value="1:30">매일 · 한 달 (30일)</option>
+        <option value="7:4">매주 · 4주</option>
+        <option value="7:13">매주 · 3개월</option>
+      </select>
+    </div>
     <div class="field" id="scope-note" hidden><label>기간</label><div id="scope-text"></div></div>
     <div class="field"><label>분류</label><div class="cats" id="f-cats"></div></div>
     <div class="field"><label for="f-note">메모</label><textarea id="f-note" rows="2"></textarea></div>
@@ -894,6 +905,8 @@ function openEditor(item, isNew){
   document.getElementById("cat-" + (item.cat || "work")).checked = true;
   document.getElementById("time-row").hidden = goal;
   document.getElementById("remind-row").hidden = goal;
+  document.getElementById("repeat-row").hidden = goal || !isNew;
+  document.getElementById("f-repeat").value = "";
   document.getElementById("f-remind").value = item.remind == null ? "" : String(item.remind);
   updateRemindHint();
   document.getElementById("scope-note").hidden = !goal;
@@ -937,7 +950,14 @@ function readEditor(){
 document.getElementById("editor").addEventListener("submit", e => {
   e.preventDefault(); if (!editing) return;
   const next = readEditor(); if (!next) return;
-  store.put(next); closeEditor();
+  const rep = editing.isNew && next.scope === "day" ? document.getElementById("f-repeat").value : "";
+  if (rep) {
+    // 반복: 같은 내용의 일정을 날짜만 바꿔 여러 개 만듭니다 (각각 따로 수정·삭제·알림 가능)
+    const [step, count] = rep.split(":").map(Number), first = parseISO(next.date), series = next.id;
+    for (let n = 0; n < count; n++) store.put({ ...next, id: n ? uid() + n : next.id, series, date: iso(addDays(first, n * step)), created: Date.now() + n });
+    toast(`일정 ${count}개를 만들었어요.`);
+  } else store.put(next);
+  closeEditor();
 });
 
 /* Google 캘린더 추가: 캘린더의 "새 일정" 화면을 내용이 채워진 채로 엽니다 */
