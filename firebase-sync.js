@@ -103,7 +103,10 @@ async function start(){
   $("push-btn").onclick = async () => {
     const user = auth.currentUser; if (!user) return;
     try {
+      $("push-note").textContent = "알림 허용 창을 여는 중…";
       const perm = await Notification.requestPermission();
+      // 허용 창이 여러 번 닫히면 휴대폰 브라우저가 창을 띄우지 않고 바로 "default"를 돌려줍니다.
+      if (perm === "default") { showPush("다시 시도하기", "알림 허용 창이 뜨지 않았어요. 휴대폰 설정 → 애플리케이션 → 플래너(또는 Chrome) → 알림에서 허용한 뒤 앱을 다시 열어 주세요."); return; }
       if (perm !== "granted") { setupPush(user); return; }
       showPush("", "연결하는 중…");
       await registerDevice(user);
